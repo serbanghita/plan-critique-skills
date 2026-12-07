@@ -12,6 +12,7 @@ this format.
   "startedAt": "2026-01-12T10:30:00Z",
   "lastUpdated": "2026-01-12T10:35:00Z",
   "stepStartedAt": "2026-01-12T10:35:00Z",
+  "stepBaseline": {"head": "abc1234", "treeClean": true},
   "gitAvailable": true,
   "gitCommits": [
     {"step": 0, "hash": "abc1234"},
@@ -19,3 +20,6 @@ this format.
   ]
 }
 ```
+
+`stepBaseline` is recorded when a step first starts and kept across retry and resume. It is `null` when git is not
+available or no step is in progress.

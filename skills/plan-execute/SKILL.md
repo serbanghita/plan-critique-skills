@@ -138,6 +138,12 @@ To do this, follow these steps precisely:
     - Record the step start time.
     - Before each step, update execution-state.json with current progress including `stepStartedAt`
       (see [execution-state-format.md](execution-state-format.md)).
+    - When a step first starts (not on retry or resume), also record `stepBaseline` in execution-state.json:
+      - `head`: the output of `git rev-parse HEAD`.
+      - `treeClean`: `true` when `git status --porcelain --untracked-files=all -- . ":(exclude)[plansFolder]"`,
+        run from the project folder (the folder that holds `[plansFolder]`), prints nothing.
+      - Keep `stepBaseline` across retry and resume. Clear it when the step completes, is skipped or is rolled
+        back. Set it to `null` when git is not available.
     - Ask for explicit user permission before high-risk operations:
       - Database migrations or schema changes
       - Deleting files or directories
@@ -181,13 +187,27 @@ To do this, follow these steps precisely:
       - Present recovery options to the user:
         1. Fix and retry - attempt to fix the issue, then re-execute this step.
         2. Skip step - mark as SKIPPED, warn about downstream dependencies, continue.
-        3. Rollback step - if git commits are available, revert the last commit. Then stop.
+        3. Rollback step - offer it only when `stepBaseline.treeClean` is `true` and `git rev-parse HEAD` still
+           equals `stepBaseline.head`. Otherwise say that no automatic rollback is available and why: no git,
+           the tree was dirty when the step started, or HEAD moved.
+           - Show `git status`. Say that new files, including the test written for this step, are included,
+             and that ignored files and effects outside the repository (migrations, network calls) are not.
+             Ask for confirmation.
+           - Run from the project folder, with the same pathspec as `treeClean`:
+             `git stash push -u -m "plan-execute: [plan-slug] step N failed" -- . ":(exclude)[plansFolder]"`
+             In a project folder inside a larger repository, this stashes only the project's changes.
+           - If git fails or prints "No local changes to save", report it and stop.
+           - Record the hash from `git rev-parse refs/stash` in the execution log. Tell the user that
+             `git stash apply [hash]` restores the changes. Do not point at `git stash pop`: it restores the
+             newest stash, which is a different one when the user stashes again before restoring.
+           - Then stop.
         4. Stop execution - save state, stop. Resume later with `/plan-execute`.
       - Wait for user choice.
 18. On successful completion:
     - If tests are available (step 12), run the full suite one last time and show the output. Do not declare the
       plan executed successfully until that run passes. If it fails, report the failure and go to the error
-      branch of step 17 instead.
+      branch of step 17 instead. Offer only "Fix and retry" and "Stop execution" there: no step is in progress,
+      so rollback does not apply.
     - If tests are not available, say so explicitly in the final message rather than implying verification.
     - Update execution log with final summary.
     - Delete execution-state.json.
@@ -202,7 +222,8 @@ Notes:
 - Be explicit about what changes are being made at each step.
 - Reference any supporting files in the plan folder as needed during execution.
 - critique.md is read as supplementary context, not as an authoritative override of plan.md.
-- Git commits enable rollback of individual steps via `git revert`. This is the primary safety net.
+- A failed step is rolled back with `git stash`, so the changes stay recoverable and no commit is made.
+  Per-step commits remain the record of completed steps.
 - Code intelligence / LSP diagnostics are advisory. They surface issues early but do not block execution
   unless the user chooses to stop. Test runs are not advisory: a failing suite blocks COMPLETED.
 - A step is never reported as done, fixed or working on the strength of the code alone. Either the test output

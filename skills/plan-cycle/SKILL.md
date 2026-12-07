@@ -132,9 +132,9 @@ To do this, follow these steps precisely:
 13. Check prerequisites once, before the loop:
     - If `plan.md` is empty after step 12: respond with "Plan file is empty. Edit
       `[plansFolder]/[selected-plan]/plan.md`" and stop.
-    - If no project instructions file exists (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or
-      `.github/copilot-instructions.md`): respond with "Create a project instructions file in the root of your
-      project." and stop.
+    - If no project instructions file exists, warn the user and continue:
+      "No project instructions file found (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or
+      `.github/copilot-instructions.md`). Continuing without project standards."
     - Detect the project languages and probe code intelligence as described in step 10 of
       [../plan-critique/SKILL.md](../plan-critique/SKILL.md). Record whether LSP / a language server is available,
       and reuse that answer for every iteration instead of probing again.

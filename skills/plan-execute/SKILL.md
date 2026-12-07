@@ -75,7 +75,9 @@ To do this, follow these steps precisely:
    - If `plan.md` is empty: Respond with "Plan file is empty. Run `/plan-critique` first."
 9. Resolve project instructions in the project root. Use `AGENTS.md` for Codex, `GEMINI.md` for Agy,
    `.github/copilot-instructions.md` for Copilot, or `CLAUDE.md` for Claude Code. Fall back to `AGENTS.md` then
-   `CLAUDE.md`. Apply those standards during each execution step. If none exist, note this but do not block.
+   `CLAUDE.md`. Apply those standards during each execution step. If none exists, warn the user and continue
+   without waiting: "No project instructions file found (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or
+   `.github/copilot-instructions.md`). Continuing without project standards."
 10. Read `[plansFolder]/[selected-plan]/critique.md` if it exists. Note the iteration number and summary.
     Inform the user: "Plan was critiqued (iteration N). Last critique summary: [brief]."
     Use the critique as supplementary context during execution: implementation hints, alternative approaches,

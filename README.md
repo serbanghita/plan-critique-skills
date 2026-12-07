@@ -114,7 +114,7 @@ only the obvious changes on its own and asks you about the rest.
   - [Codex](https://openai.com/codex/) CLI or app
   - [Agy / Gemini CLI / Antigravity](https://github.com/google-gemini)
   - [GitHub Copilot CLI](https://docs.github.com/copilot/how-tos/use-copilot-agents/use-copilot-cli)
-- A project instructions file in your project root (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or `.github/copilot-instructions.md`).
+- Recommended: a project instructions file in your project root (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or `.github/copilot-instructions.md`). Without one, the skills warn and skip the standards check.
 
 ### Skills Overview
 

@@ -1,6 +1,9 @@
 ---
 name: plan-cycle
-allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, LSP, mcp__ide__getDiagnostics, Bash
+allowed-tools: >-
+  Read, Write, Edit, Glob, Grep, AskUserQuestion, LSP, mcp__ide__getDiagnostics, Bash(git status:*),
+  Bash(git log:*), Bash(git diff:*), Bash(echo $PPID), Bash(echo $COPILOT_AGENT_SESSION_ID), Bash(kill -0:*),
+  Bash(find:*), Bash(rm:*), Bash(mkdir:*), Bash(date:*)
 description: >-
   Draft, critique and merge a plan in one loop, then stop for approval. Use when the user runs /plan-cycle or asks
   to run the full create-and-critique planning loop.
@@ -47,8 +50,8 @@ These rules bind this phase and override any step below that conflicts with them
 7. Verify what you merge, not only what you find. A suggested solution is a claim like any other: run the command
    before you write it into a verification section, and check every line reference in it against the file it
    names. An unverified fix is not merged, it is asked about. A merge that ships a broken command costs the next
-   iteration. Run only commands that read: this phase verifies, it never builds, installs, migrates, commits or
-   writes anywhere outside the plan folder.
+   iteration. Run only commands that read and the verification commands this rule requires. Never install,
+   migrate, commit, or write anywhere outside the plan folder.
 8. Merging is automatic for the obvious changes only, and never silent. Record every merged finding, every finding
    you asked about with the answer you got, and every skipped finding with its reason, in `cycle-log.md`, and
    print the same summary after each iteration.

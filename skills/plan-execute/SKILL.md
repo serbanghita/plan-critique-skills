@@ -194,7 +194,8 @@ To do this, follow these steps precisely:
            the tree was dirty when the step started, or HEAD moved.
            - Show `git status`. Say that new files, including the test written for this step, are included,
              and that ignored files and effects outside the repository (migrations, network calls) are not.
-             Ask for confirmation.
+             Then ask for confirmation as a separate yes or no question and wait for the answer. Choosing
+             option 3 is not the confirmation.
            - Run from the project folder, with the same pathspec as `treeClean`:
              `git stash push -u -m "plan-execute: [plan-slug] step N failed" -- . ":(exclude)[plansFolder]"`
              In a project folder inside a larger repository, this stashes only the project's changes.

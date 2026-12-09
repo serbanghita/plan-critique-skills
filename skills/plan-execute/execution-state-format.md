@@ -21,5 +21,6 @@ this format.
 }
 ```
 
-`stepBaseline` is recorded when a step first starts and kept across retry and resume. It is `null` when git is not
-available or no step is in progress.
+`stepBaseline` is recorded when a step starts and the field is `null` or missing: on the first start, and on a new
+attempt after a rollback. It is kept across retry and resume. It is set to `null` when the step completes, is
+skipped or is rolled back, and when git is not available.

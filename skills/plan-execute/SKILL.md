@@ -106,7 +106,8 @@ To do this, follow these steps precisely:
     - On resume: if git is available, check that the last committed step matches the state file
       by reviewing recent commits with the `plan-execute:` prefix. If they do not match, warn the user
       that the codebase may have diverged from the recorded state. Skip already-completed steps.
-    - On restart: overwrite execution-log.md with a new header. Note the restart in the log:
+    - On restart: delete execution-state.json so that no completed step and no `stepBaseline` carries over,
+      then overwrite execution-log.md with a new header. Note the restart in the log:
       "Restarted execution (previous attempt reached step [X])."
 14. Review supporting files in the `[plansFolder]/[selected-plan]/` folder. Classify each file by type
     and inferred purpose. Present to the user alongside the step list:
@@ -140,12 +141,17 @@ To do this, follow these steps precisely:
     - Record the step start time.
     - Before each step, update execution-state.json with current progress including `stepStartedAt`
       (see [execution-state-format.md](execution-state-format.md)).
-    - When a step first starts (not on retry or resume), also record `stepBaseline` in execution-state.json:
+    - When a step starts and `stepBaseline` in execution-state.json is `null` or missing, record it. That is
+      the first start of a step, or a new attempt after a rollback. When it is already set, keep it: this is
+      a retry or a resume of the same step.
       - `head`: the output of `git rev-parse HEAD`.
-      - `treeClean`: `true` when `git status --porcelain --untracked-files=all -- . ":(exclude)[plansFolder]"`,
-        run from the project folder (the folder that holds `[plansFolder]`), prints nothing.
-      - Keep `stepBaseline` across retry and resume. Clear it when the step completes, is skipped or is rolled
-        back. Set it to `null` when git is not available.
+      - `treeClean`: `true` when `git status --porcelain --untracked-files=all -- [stepPathspec]`, run from
+        the project root (the folder of step 9, which `[plansFolder]` is relative to), prints nothing.
+      - `[stepPathspec]` is `. ":(exclude)[plansFolder]"` when `git check-ignore -q [plansFolder]`, run from
+        the project root, exits 1. On any other exit code it is `.` alone: 0 means git ignores the plans
+        folder and 128 means it is outside the repository, and in both cases the exclude makes git fail.
+      - Set `stepBaseline` to `null` when the step completes, is skipped or is rolled back, and when git is
+        not available.
     - Ask for explicit user permission before high-risk operations:
       - Database migrations or schema changes
       - Deleting files or directories
@@ -192,13 +198,13 @@ To do this, follow these steps precisely:
         3. Rollback step - offer it only when `stepBaseline.treeClean` is `true` and `git rev-parse HEAD` still
            equals `stepBaseline.head`. Otherwise say that no automatic rollback is available and why: no git,
            the tree was dirty when the step started, or HEAD moved.
-           - Show `git status`. Say that new files, including the test written for this step, are included,
-             and that ignored files and effects outside the repository (migrations, network calls) are not.
-             Then ask for confirmation as a separate yes or no question and wait for the answer. Choosing
-             option 3 is not the confirmation.
-           - Run from the project folder, with the same pathspec as `treeClean`:
-             `git stash push -u -m "plan-execute: [plan-slug] step N failed" -- . ":(exclude)[plansFolder]"`
-             In a project folder inside a larger repository, this stashes only the project's changes.
+           - Show `git status -- [stepPathspec]`, run from the project root. Say that new files, including
+             the test written for this step, are included, and that ignored files and effects outside the
+             repository (migrations, network calls) are not. Then ask for confirmation as a separate yes or
+             no question and wait for the answer. Choosing option 3 is not the confirmation.
+           - Run from the project root, with the same `[stepPathspec]` as `treeClean`:
+             `git stash push -u -m "plan-execute: [plan-slug] step N failed" -- [stepPathspec]`
+             When the project root is inside a larger repository, this stashes only the project's changes.
            - If git fails or prints "No local changes to save", report it and stop.
            - Record the hash from `git rev-parse refs/stash` in the execution log. Tell the user that
              `git stash apply [hash]` restores the changes. Do not point at `git stash pop`: it restores the

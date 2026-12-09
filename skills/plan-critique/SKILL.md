@@ -8,7 +8,7 @@ description: >-
   Critique the user's plan from plan.md and write critique.md. Use when the user runs /plan-critique or asks for
   an adversarial review of an existing plan.
 disable-model-invocation: true
-model: opus
+model: inherit
 effort: high
 license: MIT
 ---
@@ -178,7 +178,7 @@ Notes:
   - Review diagnostics: use `mcp__ide__getDiagnostics` when available, otherwise use LSP / language server
     hover/diagnostics for files referenced in the plan
   - Verify file paths exist with Glob before referencing them in the critique
-- If the active agent ignores `model` frontmatter, select a high-capability model with `/model`.
+- This skill runs on the session model (`model: inherit`). Select a high-capability model with `/model` first.
 - Add the found issues/observations list in the beginning of `critique.md` as a Table of contents.
 - Always follow the chapters from `plan.md` as a structure for critique.
 - Be direct and constructive in feedback and suggest multiple solutions when appropriate.

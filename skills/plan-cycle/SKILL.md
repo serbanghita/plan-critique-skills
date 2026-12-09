@@ -9,7 +9,7 @@ description: >-
   to run the full create-and-critique planning loop.
 argument-hint: "[plan name]"
 disable-model-invocation: true
-model: opus
+model: inherit
 effort: high
 license: MIT
 ---
@@ -70,7 +70,7 @@ To do this, follow these steps precisely:
 1. Display the following banner before doing anything else:
    ```
    +-------------------------------------------------+
-   |  Plan Critique v3.1.0 - Plan cycle              |
+   |  Plan Critique v3.1.1 - Plan cycle              |
    +-------------------------------------------------+
    ```
 2. Resolve `plansFolder` from config:
@@ -242,7 +242,7 @@ Notes:
   iteration 1 stops at iteration 3 at the earliest (`cycleIterations` of 1 or 2 hits the iteration limit unless a
   prior run left `cleanPasses = 1`, and 4 or 5 is needed to stop before the cap). Set `cycleIterations` to 1 or 2
   in your config file for small plans.
-- If the active agent ignores `model` frontmatter, select a high-capability model with `/model`.
+- This skill runs on the session model (`model: inherit`). Select a high-capability model with `/model` first.
 - The cycle is resumable. Run it again on the same plan and it continues from the current `plan.md` and from the
   iteration number recorded in `critique.md`.
 - `critique.md` holds the latest iteration only, because each critique overwrites it. `cycle-log.md` holds the

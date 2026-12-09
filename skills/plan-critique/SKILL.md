@@ -135,9 +135,13 @@ Grading rules:
     - Risk: Are there potential side effects or breaking changes?
     - Standards: Does it comply with the project instructions? Skip this check when step 9 found no project
       instructions file.
-    - Scope: Is scope reasonable? Any unnecessary additions?
-    - Testability: How is success verified? Does each chapter name the test to write or the command to run?
+    - Scope: Is scope reasonable? Any unnecessary additions? Flag optimisation, caching or added machinery that
+      has no measured bottleneck or stated problem size behind it.
+    - Testability: How is success verified? Does each chapter name the test to write or the command to run? A
+      chapter that claims a performance gain names the measurement, the baseline and the target.
     - Affected files: Does each chapter list the files it creates, modifies or deletes, and are those paths real?
+    - Data: When the plan adds or changes a structure, schema, file format or stored state, does it describe it,
+      and does it say when each stored value is written, kept and cleared? Skip this check when no data changes.
     - Supporting materials: Are referenced files in the plan folder adequate?
 14. Evaluate whether the plan can be split into independent tasks. If the plan contains multiple features
     or changes that can be executed separately, strongly recommend splitting it into separate plans.

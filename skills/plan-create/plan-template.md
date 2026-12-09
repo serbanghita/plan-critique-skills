@@ -31,6 +31,8 @@ overwrite or drop user-written requirements, wording, or constraints.
   subchapter that makes code-related changes.
 - Tag each affected file with `create | modify | delete`. In `Verification`, state when no test infrastructure
   exists rather than inventing a harness.
+- Fill in `Data` before the chapters. Name each structure, schema, file format or stored value the plan adds or
+  changes. For stored state, say when each value is written, kept and cleared. Write `none` when no data changes.
 
 ---
 
@@ -41,6 +43,7 @@ overwrite or drop user-written requirements, wording, or constraints.
 
 Goal: [1-2 concrete sentences: what changes and why]
 Non-goals: [explicitly out-of-scope items, or "none"]
+Data: [structures, schemas, file formats or stored state this plan adds or changes, or "none"]
 
 ## 1. [Title]
 

@@ -79,3 +79,5 @@ Per agent settings, manifests, and documentation:
   - Agent Compatibility Matrix
   - How it works / Usage (Pre-requisites, Skills overview, Working agreement, Parallel plans)
   - Credits
+- `docs/methodologies.md` lists each rule borrowed from an outside methodology, with the file and phrase that
+  implement it. No skill reads it. Update it in the same change that adds, moves or removes such a rule.

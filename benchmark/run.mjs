@@ -18,6 +18,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { score } from "./score.mjs";
+import { summarize } from "./summary.mjs";
 
 const benchDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = dirname(benchDir);
@@ -243,6 +244,10 @@ async function main() {
         );
       }
     }
+  }
+  if (existsSync(context.runsFile)) {
+    summarize(outDir);
+    console.error(`summary written to ${relative(repoRoot, join(outDir, "summary.json"))}`);
   }
 }
 

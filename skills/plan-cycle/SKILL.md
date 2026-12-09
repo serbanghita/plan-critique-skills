@@ -1,6 +1,9 @@
 ---
 name: plan-cycle
-allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, LSP, mcp__ide__getDiagnostics, Bash
+allowed-tools: >-
+  Read, Write, Edit, Glob, Grep, AskUserQuestion, LSP, mcp__ide__getDiagnostics, Bash(git status:*),
+  Bash(git log:*), Bash(git diff:*), Bash(echo $PPID), Bash(echo $COPILOT_AGENT_SESSION_ID), Bash(kill -0:*),
+  Bash(find:*), Bash(rm:*), Bash(mkdir:*), Bash(date:*)
 description: >-
   Draft, critique and merge a plan in one loop, then stop for approval. Use when the user runs /plan-cycle or asks
   to run the full create-and-critique planning loop.
@@ -47,8 +50,8 @@ These rules bind this phase and override any step below that conflicts with them
 7. Verify what you merge, not only what you find. A suggested solution is a claim like any other: run the command
    before you write it into a verification section, and check every line reference in it against the file it
    names. An unverified fix is not merged, it is asked about. A merge that ships a broken command costs the next
-   iteration. Run only commands that read: this phase verifies, it never builds, installs, migrates, commits or
-   writes anywhere outside the plan folder.
+   iteration. Run only commands that read and the verification commands this rule requires. Never install,
+   migrate, commit, or write anywhere outside the plan folder.
 8. Merging is automatic for the obvious changes only, and never silent. Record every merged finding, every finding
    you asked about with the answer you got, and every skipped finding with its reason, in `cycle-log.md`, and
    print the same summary after each iteration.
@@ -67,7 +70,7 @@ To do this, follow these steps precisely:
 1. Display the following banner before doing anything else:
    ```
    +-------------------------------------------------+
-   |  Plan Critique v3.0.1 - Plan cycle              |
+   |  Plan Critique v3.0.2 - Plan cycle              |
    +-------------------------------------------------+
    ```
 2. Resolve `plansFolder` from config:
@@ -129,9 +132,9 @@ To do this, follow these steps precisely:
 13. Check prerequisites once, before the loop:
     - If `plan.md` is empty after step 12: respond with "Plan file is empty. Edit
       `[plansFolder]/[selected-plan]/plan.md`" and stop.
-    - If no project instructions file exists (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or
-      `.github/copilot-instructions.md`): respond with "Create a project instructions file in the root of your
-      project." and stop.
+    - If no project instructions file exists, warn the user and continue:
+      "No project instructions file found (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or
+      `.github/copilot-instructions.md`). Continuing without project standards."
     - Detect the project languages and probe code intelligence as described in step 10 of
       [../plan-critique/SKILL.md](../plan-critique/SKILL.md). Record whether LSP / a language server is available,
       and reuse that answer for every iteration instead of probing again.

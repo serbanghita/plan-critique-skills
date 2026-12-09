@@ -14,6 +14,7 @@ Iteration: [number]
 [Brief overview of the plan and overall assessment. Only use bullets, no formatting.]
 [State the CONFIRMED count and the UNVERIFIED count.]
 [If no language server / LSP was available during this run, state that symbol verification used the Grep fallback.]
+[If no project instructions file was found, state that the Standards check was skipped.]
 
 ---
 

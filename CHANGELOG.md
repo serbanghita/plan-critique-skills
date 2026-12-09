@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.2] - 2026-12-07
+
+### Changed
+- `plan-critique`, `plan-cycle` and `plan-execute` warn and continue when the project has no instructions file,
+  so a plan can run in a new or empty project folder. `plan-critique` and `plan-cycle` no longer stop. The
+  critique skips its Standards check and says so in the Summary, and the README lists the file as recommended.
+- `plan-cycle` allowed-tools no longer grant bare `Bash`. They list the same narrow patterns as `plan-critique`
+  plus `Bash(date:*)`. On Claude Code a verification command now follows your own permission settings and may
+  prompt once. Fixed rule 7 now says to run only commands that read and the verification commands it requires.
+- Added a Trust section to the README: plans are acted on as your instructions.
+
+### Fixed
+- `plan-execute` "Rollback step" no longer reverts the last commit, which was the previous step or your own
+  commit when a step failed. It records a baseline when each step starts and rolls back the failed step with
+  `git stash`, only when the tree was clean at that point. The stash hash goes in the execution log, and a
+  failure of the final suite run offers only fix or stop.
+- Corrected the 2.6.1 note that `plan-cycle` needed `Bash` to run a verification command. In Claude Code,
+  `allowed-tools` pre-approves the listed tools and does not block the others.
+
 ## [3.0.1] - 2026-11-20
 
 ### Added

@@ -12,6 +12,7 @@ this format.
   "startedAt": "2026-01-12T10:30:00Z",
   "lastUpdated": "2026-01-12T10:35:00Z",
   "stepStartedAt": "2026-01-12T10:35:00Z",
+  "stepBaseline": {"head": "abc1234", "treeClean": true},
   "gitAvailable": true,
   "gitCommits": [
     {"step": 0, "hash": "abc1234"},
@@ -19,3 +20,7 @@ this format.
   ]
 }
 ```
+
+`stepBaseline` is recorded when a step starts and the field is `null` or missing: on the first start, and on a new
+attempt after a rollback. It is kept across retry and resume. It is set to `null` when the step completes, is
+skipped or is rolled back, and when git is not available.

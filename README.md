@@ -114,7 +114,7 @@ only the obvious changes on its own and asks you about the rest.
   - [Codex](https://openai.com/codex/) CLI or app
   - [Agy / Gemini CLI / Antigravity](https://github.com/google-gemini)
   - [GitHub Copilot CLI](https://docs.github.com/copilot/how-tos/use-copilot-agents/use-copilot-cli)
-- A project instructions file in your project root (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or `.github/copilot-instructions.md`).
+- Recommended: a project instructions file in your project root (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or `.github/copilot-instructions.md`). Without one, the skills warn and skip the standards check.
 
 ### Skills Overview
 
@@ -151,6 +151,12 @@ session files in `.planning/.sessions/`:
 Each terminal auto-selects its active plan when running critique or execute skills.
 
 Add `.planning/.sessions/` to your `.gitignore`.
+
+### Trust
+
+Plans are acted on as your instructions. Review a plan you did not write, including one that arrives through
+`git pull`, before you run `/plan-cycle` or `/plan-execute` on it. On Claude Code, `plan-execute` pre-approves
+shell commands. The other skills pre-approve only a short list of bookkeeping commands.
 
 ---
 

@@ -75,7 +75,9 @@ To do this, follow these steps precisely:
    - If `plan.md` is empty: Respond with "Plan file is empty. Run `/plan-critique` first."
 9. Resolve project instructions in the project root. Use `AGENTS.md` for Codex, `GEMINI.md` for Agy,
    `.github/copilot-instructions.md` for Copilot, or `CLAUDE.md` for Claude Code. Fall back to `AGENTS.md` then
-   `CLAUDE.md`. Apply those standards during each execution step. If none exist, note this but do not block.
+   `CLAUDE.md`. Apply those standards during each execution step. If none exists, warn the user and continue
+   without waiting: "No project instructions file found (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or
+   `.github/copilot-instructions.md`). Continuing without project standards."
 10. Read `[plansFolder]/[selected-plan]/critique.md` if it exists. Note the iteration number and summary.
     Inform the user: "Plan was critiqued (iteration N). Last critique summary: [brief]."
     Use the critique as supplementary context during execution: implementation hints, alternative approaches,
@@ -104,7 +106,8 @@ To do this, follow these steps precisely:
     - On resume: if git is available, check that the last committed step matches the state file
       by reviewing recent commits with the `plan-execute:` prefix. If they do not match, warn the user
       that the codebase may have diverged from the recorded state. Skip already-completed steps.
-    - On restart: overwrite execution-log.md with a new header. Note the restart in the log:
+    - On restart: delete execution-state.json so that no completed step and no `stepBaseline` carries over,
+      then overwrite execution-log.md with a new header. Note the restart in the log:
       "Restarted execution (previous attempt reached step [X])."
 14. Review supporting files in the `[plansFolder]/[selected-plan]/` folder. Classify each file by type
     and inferred purpose. Present to the user alongside the step list:
@@ -138,6 +141,17 @@ To do this, follow these steps precisely:
     - Record the step start time.
     - Before each step, update execution-state.json with current progress including `stepStartedAt`
       (see [execution-state-format.md](execution-state-format.md)).
+    - When a step starts and `stepBaseline` in execution-state.json is `null` or missing, record it. That is
+      the first start of a step, or a new attempt after a rollback. When it is already set, keep it: this is
+      a retry or a resume of the same step.
+      - `head`: the output of `git rev-parse HEAD`.
+      - `treeClean`: `true` when `git status --porcelain --untracked-files=all -- [stepPathspec]`, run from
+        the project root (the folder of step 9, which `[plansFolder]` is relative to), prints nothing.
+      - `[stepPathspec]` is `. ":(exclude)[plansFolder]"` when `git check-ignore -q [plansFolder]`, run from
+        the project root, exits 1. On any other exit code it is `.` alone: 0 means git ignores the plans
+        folder and 128 means it is outside the repository, and in both cases the exclude makes git fail.
+      - Set `stepBaseline` to `null` when the step completes, is skipped or is rolled back, and when git is
+        not available.
     - Ask for explicit user permission before high-risk operations:
       - Database migrations or schema changes
       - Deleting files or directories
@@ -181,13 +195,28 @@ To do this, follow these steps precisely:
       - Present recovery options to the user:
         1. Fix and retry - attempt to fix the issue, then re-execute this step.
         2. Skip step - mark as SKIPPED, warn about downstream dependencies, continue.
-        3. Rollback step - if git commits are available, revert the last commit. Then stop.
+        3. Rollback step - offer it only when `stepBaseline.treeClean` is `true` and `git rev-parse HEAD` still
+           equals `stepBaseline.head`. Otherwise say that no automatic rollback is available and why: no git,
+           the tree was dirty when the step started, or HEAD moved.
+           - Show `git status -- [stepPathspec]`, run from the project root. Say that new files, including
+             the test written for this step, are included, and that ignored files and effects outside the
+             repository (migrations, network calls) are not. Then ask for confirmation as a separate yes or
+             no question and wait for the answer. Choosing option 3 is not the confirmation.
+           - Run from the project root, with the same `[stepPathspec]` as `treeClean`:
+             `git stash push -u -m "plan-execute: [plan-slug] step N failed" -- [stepPathspec]`
+             When the project root is inside a larger repository, this stashes only the project's changes.
+           - If git fails or prints "No local changes to save", report it and stop.
+           - Record the hash from `git rev-parse refs/stash` in the execution log. Tell the user that
+             `git stash apply [hash]` restores the changes. Do not point at `git stash pop`: it restores the
+             newest stash, which is a different one when the user stashes again before restoring.
+           - Then stop.
         4. Stop execution - save state, stop. Resume later with `/plan-execute`.
       - Wait for user choice.
 18. On successful completion:
     - If tests are available (step 12), run the full suite one last time and show the output. Do not declare the
       plan executed successfully until that run passes. If it fails, report the failure and go to the error
-      branch of step 17 instead.
+      branch of step 17 instead. Offer only "Fix and retry" and "Stop execution" there: no step is in progress,
+      so rollback does not apply.
     - If tests are not available, say so explicitly in the final message rather than implying verification.
     - Update execution log with final summary.
     - Delete execution-state.json.
@@ -202,7 +231,8 @@ Notes:
 - Be explicit about what changes are being made at each step.
 - Reference any supporting files in the plan folder as needed during execution.
 - critique.md is read as supplementary context, not as an authoritative override of plan.md.
-- Git commits enable rollback of individual steps via `git revert`. This is the primary safety net.
+- A failed step is rolled back with `git stash`, so the changes stay recoverable and no commit is made.
+  Per-step commits remain the record of completed steps.
 - Code intelligence / LSP diagnostics are advisory. They surface issues early but do not block execution
   unless the user chooses to stop. Test runs are not advisory: a failing suite blocks COMPLETED.
 - A step is never reported as done, fixed or working on the strength of the code alone. Either the test output

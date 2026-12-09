@@ -106,9 +106,10 @@ Grading rules:
      `.github/copilot-instructions.md` for Copilot, `CLAUDE.md` for Claude Code), falling back to `AGENTS.md` then
      `CLAUDE.md`.
    - If `plan.md` is empty: Respond with "Plan file is empty. Edit `[plansFolder]/[selected-plan]/plan.md`"
-   - If no project instructions file exists in the project root:
-     Respond with "Create a project instructions file (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or
-     `.github/copilot-instructions.md`) in the root of your project."
+   - If no project instructions file exists in the project root, warn the user and continue:
+     "No project instructions file found (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or
+     `.github/copilot-instructions.md`). Continuing without project standards."
+     Record in the critique Summary that the Standards check was skipped.
 10. Detect project languages and verify LSP / language server availability:
     - Detect the main project languages with Glob: e.g. `tsconfig.json`, `*.ts`, or `*.tsx` for TypeScript,
       `composer.json` or `*.php` for PHP, `go.mod`, `pyproject.toml`, `pom.xml`, etc.
@@ -132,7 +133,8 @@ Grading rules:
     - Order: Are dependencies between steps correctly sequenced?
     - Feasibility: Can each step be executed given the current codebase?
     - Risk: Are there potential side effects or breaking changes?
-    - Standards: Does it comply with the project instructions?
+    - Standards: Does it comply with the project instructions? Skip this check when step 9 found no project
+      instructions file.
     - Scope: Is scope reasonable? Any unnecessary additions?
     - Testability: How is success verified? Does each chapter name the test to write or the command to run?
     - Affected files: Does each chapter list the files it creates, modifies or deletes, and are those paths real?

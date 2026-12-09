@@ -4,6 +4,8 @@ this format.
 The `Tests` line is required by the working agreement. A step is only logged as COMPLETED when its test run
 passed. When the project has no test infrastructure, write "none detected, step unverified by tests".
 
+A step that was rolled back keeps `Result: FAILED`. Add the `Rollback` line with the stash hash only for that step.
+
 ```markdown
 # Execution Log: [Plan Title]
 
@@ -17,6 +19,7 @@ Result: [COMPLETED | FAILED | SKIPPED]
 Duration: [Xm Ys]
 Files changed: [list of file paths, or "none"]
 Tests: [command run and PASSED or FAILED, or "none detected, step unverified by tests"]
+Rollback: [stash hash, only when the step was rolled back]
 
 Output:
 [relevant output, changes made, or error messages]

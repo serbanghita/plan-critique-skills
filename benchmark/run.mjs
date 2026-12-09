@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { score } from "./score.mjs";
 
 const benchDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = dirname(benchDir);
@@ -169,7 +170,7 @@ async function runOnce({ agent, adapter, agentConfig, caseName, run, context }) 
     wallSeconds,
     ...adapter.parse(result.stdout),
     exit,
-    score: null,
+    score: score(caseName, workspace, join(benchDir, "cases", caseName)),
   };
   appendFileSync(context.runsFile, JSON.stringify(record) + "\n");
 

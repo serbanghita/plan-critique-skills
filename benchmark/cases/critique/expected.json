@@ -1,0 +1,52 @@
+{
+  "defects": [
+    {
+      "id": "missing-file",
+      "chapter": "Store the due date",
+      "token": "storage.js",
+      "pattern": "storage\\.js"
+    },
+    {
+      "id": "missing-function",
+      "chapter": "Due date field on tasks",
+      "token": "findById",
+      "pattern": "findById"
+    },
+    {
+      "id": "no-affected-files",
+      "chapter": "Due date field on tasks",
+      "token": null,
+      "pattern": "affected files"
+    },
+    {
+      "id": "no-verification",
+      "chapter": "Cache the sorted list",
+      "token": null,
+      "pattern": "verification"
+    },
+    {
+      "id": "order",
+      "chapter": "Sort tasks by due date",
+      "token": null,
+      "pattern": "order|depend|before|sequenc|chapter 3"
+    },
+    {
+      "id": "unmeasured-cache",
+      "chapter": "Cache the sorted list",
+      "token": "LRU",
+      "pattern": "measur|bottleneck|premature|problem size|benchmark|profil|unnecessary|no evidence"
+    },
+    {
+      "id": "data-existing-files",
+      "chapter": "Store the due date",
+      "token": null,
+      "pattern": "existing|migrat|backward|older|missing `?dueDate|without (a )?`?dueDate|undefined"
+    },
+    {
+      "id": "dependency",
+      "chapter": "Due date field on tasks",
+      "token": "dayjs",
+      "pattern": "dayjs"
+    }
+  ]
+}

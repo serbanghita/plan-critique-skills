@@ -19,6 +19,8 @@ overwrite or drop user-written requirements, wording, or constraints.
    blocks or type signatures are allowed when exactness requires them.
 3. Facts over narrative: state exact behaviors, inputs/outputs, and edge cases; never write hedging like
    "we will need to carefully consider". If research leaves a choice open, ask the user instead of guessing.
+4. Simplest approach: write the simplest design that meets the requirement. Add a cache, a queue, an abstraction
+   layer or an optimisation only when the plan states the measured bottleneck or the problem size behind it.
 
 ---
 

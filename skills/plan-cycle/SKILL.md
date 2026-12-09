@@ -185,6 +185,7 @@ To do this, follow these steps precisely:
               `Not merged` with `Reason: reverses an earlier merge, asked`.
             - Apply a CONFIRMED finding to the chapter it belongs to when it passes the oscillation check and the
               edit it asks for is obvious.
+            - Write the smallest edit that resolves the finding.
             - Ask the user before making any change that is not obvious, and apply the answer. This covers an
               ambiguous finding, a finding that touches a requirement or a constraint the user wrote, a finding that
               changes the scope or the intent of a chapter, two findings that pull in different directions, and any

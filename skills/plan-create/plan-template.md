@@ -19,6 +19,8 @@ overwrite or drop user-written requirements, wording, or constraints.
    blocks or type signatures are allowed when exactness requires them.
 3. Facts over narrative: state exact behaviors, inputs/outputs, and edge cases; never write hedging like
    "we will need to carefully consider". If research leaves a choice open, ask the user instead of guessing.
+4. Simplest approach: write the simplest design that meets the requirement. Add a cache, a queue, an abstraction
+   layer or an optimisation only when the plan states the measured bottleneck or the problem size behind it.
 
 ---
 
@@ -31,6 +33,8 @@ overwrite or drop user-written requirements, wording, or constraints.
   subchapter that makes code-related changes.
 - Tag each affected file with `create | modify | delete`. In `Verification`, state when no test infrastructure
   exists rather than inventing a harness.
+- Fill in `Data` before the chapters. Name each structure, schema, file format or stored value the plan adds or
+  changes. For stored state, say when each value is written, kept and cleared. Write `none` when no data changes.
 
 ---
 
@@ -41,6 +45,7 @@ overwrite or drop user-written requirements, wording, or constraints.
 
 Goal: [1-2 concrete sentences: what changes and why]
 Non-goals: [explicitly out-of-scope items, or "none"]
+Data: [structures, schemas, file formats or stored state this plan adds or changes, or "none"]
 
 ## 1. [Title]
 

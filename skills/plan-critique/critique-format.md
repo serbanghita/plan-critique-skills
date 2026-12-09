@@ -35,7 +35,7 @@ Evidence:
 For UNVERIFIED, state instead what could not be checked and why.]
 
 Suggested Solution:    
-[Suggested fix with all pertinent details]
+[The simplest fix that resolves the issue, with all pertinent details]
 
     ```[language]
     [code block only if applicable, be brief]

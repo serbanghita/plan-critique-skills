@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0] - 2026-12-09
+
+### Added
+- The `plan.md` template has a `Data:` line after `Non-goals:`. A plan names the structures, schemas, file formats
+  or stored state it adds or changes before its chapters, and for stored state says when each value is written,
+  kept and cleared.
+- `plan-critique` checks three more things, each only when it applies. `Scope` flags optimisation, caching or
+  added machinery with no measured bottleneck or stated problem size behind it. `Testability` asks a chapter that
+  claims a performance gain to name the measurement, the baseline and the target. A new `Data` criterion asks for
+  the description and lifecycle of any data the plan changes. The suggested solution is the simplest fix.
+- `plan-cycle` drafts the simplest design that meets the requirement, through a fourth rule of writing in
+  `plan-template.md`, and writes the smallest edit that resolves a finding when it merges.
+- `docs/methodologies.md` lists each rule borrowed from an outside methodology with the file and phrase that
+  implement it: these rules, test-driven development and adversarial review. No skill reads it, so it adds no
+  tokens to a run.
+
+The data, measurement and simplicity rules come from Rob Pike, "Notes on Programming in C" (1989).
+
 ## [3.0.2] - 2026-12-07
 
 ### Changed

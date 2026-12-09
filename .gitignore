@@ -1,2 +1,5 @@
 .idea
 .planning/
+benchmark/results/*/raw/
+benchmark/results/*/artifacts/
+benchmark/results/*-dev/

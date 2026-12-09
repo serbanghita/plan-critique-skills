@@ -1,0 +1,9 @@
+{
+  "agents": {
+    "claude": {
+      "enabled": true,
+      "model": "claude-fable-5-2",
+      "timeoutSeconds": 1800
+    }
+  }
+}

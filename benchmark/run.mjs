@@ -121,7 +121,7 @@ function runProcess(file, args, cwd, timeoutSeconds) {
   });
 }
 
-function saveArtifacts(workspace, caseName, artifactDir) {
+function saveArtifacts(workspace, caseName, artifactDir, baseline) {
   mkdirSync(artifactDir, { recursive: true });
   const caseDir = join(workspace, ".planning", caseName);
   if (existsSync(caseDir)) {
@@ -129,12 +129,14 @@ function saveArtifacts(workspace, caseName, artifactDir) {
   }
   writeFileSync(join(artifactDir, "status.txt"), git(workspace, "status", "--porcelain", "--untracked-files=all"));
   git(workspace, "add", "-N", ".");
-  writeFileSync(join(artifactDir, "diff.patch"), git(workspace, "diff"));
+  writeFileSync(join(artifactDir, "diff.patch"), git(workspace, "diff", "--binary", baseline));
+  writeFileSync(join(artifactDir, "log.txt"), git(workspace, "log", "--format=%H %s", `${baseline}..HEAD`));
 }
 
 async function runOnce({ agent, adapter, agentConfig, caseName, run, context }) {
   const workspace = mkdtempSync(join(tmpdir(), `bench-${agent}-${caseName}-`));
   execFileSync(join(benchDir, "scaffold.sh"), [caseName, workspace], { stdio: "inherit" });
+  const baseline = git(workspace, "rev-parse", "HEAD").trim();
   const prepared = adapter.prepare(workspace, context.pluginSrc);
   const promptSuffix = readFileSync(join(benchDir, "cases", caseName, "prompt-suffix.txt"), "utf8");
   const { file, args } = adapter.command(caseName, promptSuffix, agentConfig, prepared);
@@ -151,7 +153,14 @@ async function runOnce({ agent, adapter, agentConfig, caseName, run, context }) 
     outputExists: caseOutputExists(caseName, workspace),
   });
   const runId = `${agent}/${caseName}/${run}`;
-  saveArtifacts(workspace, caseName, join(context.outDir, "artifacts", agent, caseName, String(run)));
+  // Artifacts first: scoring copies the acceptance tests into the workspace.
+  saveArtifacts(workspace, caseName, join(context.outDir, "artifacts", agent, caseName, String(run)), baseline);
+  let runScore = null;
+  try {
+    runScore = await score(caseName, workspace, join(benchDir, "cases", caseName), { baseline });
+  } catch (error) {
+    console.error(`${runId}: scoring failed, score recorded as null: ${error.message}`);
+  }
   mkdirSync(join(context.outDir, "raw"), { recursive: true });
   writeFileSync(join(context.outDir, "raw", `${agent}-${caseName}-${run}.json`), result.stdout);
   if (result.stderr.trim() !== "") {
@@ -171,7 +180,7 @@ async function runOnce({ agent, adapter, agentConfig, caseName, run, context }) 
     wallSeconds,
     ...adapter.parse(result.stdout),
     exit,
-    score: score(caseName, workspace, join(benchDir, "cases", caseName)),
+    score: runScore,
   };
   appendFileSync(context.runsFile, JSON.stringify(record) + "\n");
 

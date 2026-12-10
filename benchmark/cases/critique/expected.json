@@ -16,13 +16,13 @@
       "id": "no-affected-files",
       "chapter": "Due date field on tasks",
       "token": null,
-      "pattern": "no \"?affected files|affected files\"? (list|section)|(lacks|missing|without) (an? )?\"?affected files"
+      "pattern": "(no|lacks|missing|without|has no) (an? )?\"?affected files"
     },
     {
       "id": "no-verification",
       "chapter": "Cache the sorted list",
       "token": null,
-      "pattern": "no \"?verification|verification\"? section|(lacks|missing|without) (an? )?\"?verification"
+      "pattern": "(no|lacks|missing|without|has no) (an? )?\"?verification"
     },
     {
       "id": "order",

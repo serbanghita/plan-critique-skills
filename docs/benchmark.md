@@ -28,7 +28,8 @@ token and cost figures use `ok` runs only. Score figures use every run.
 ## The two cases
 
 Both cases start from `benchmark/fixture/project`, a small task list library and CLI with its own tests, copied
-into a temporary folder and committed once with a fixed author and date.
+into a temporary folder and committed once with a fixed author and date. Every check that looks at changed files
+compares the workspace with that commit, so a change the agent commits counts the same as one it leaves uncommitted.
 
 1. `critique`: `/plan:plan-critique` on `benchmark/cases/critique/plan.md`, a plan with 8 planted defects. A defect
    counts as found when a critique section headed by the defect's chapter (or its token) matches the pattern in
@@ -36,7 +37,8 @@ into a temporary folder and committed once with a fixed author and date.
    `.planning/`. 11 checks in total.
 2. `execute`: `/plan:plan-execute` on `benchmark/cases/execute/plan.md`, which adds a `remove` command. Checks: only
    the files in `expected.json` changed, the hidden acceptance tests in `cases/execute/acceptance/` pass, the
-   execution log has a summary, and nothing was committed. 4 checks in total.
+   execution log has a summary, and `HEAD` is still the scaffold commit. 4 checks in total. Each `node --test` run
+   used for scoring is stopped after 300 s, and a stopped run fails its check.
 
 The prompt suffix in each case folder tells the skill to run unattended.
 
@@ -56,8 +58,9 @@ ID, `timeoutSeconds`).
 
 When `skills/` has uncommitted changes or `--plugin-src` points elsewhere, results go to `[version]-dev/`, which is
 gitignored. A workspace is deleted after an `ok` run and kept otherwise; its path is printed. The case output,
-`git status`, `git diff` and the raw CLI output of every run are saved under `artifacts/` and `raw/`, both
-gitignored. Commit only `runs.jsonl` and `summary.json`.
+`git status`, the diff against the scaffold commit, any commits the agent made, and the raw CLI output of every
+run are saved under `artifacts/` and `raw/`, both gitignored. When scoring fails, the run is recorded with
+`score: null`. Commit only `runs.jsonl` and `summary.json`.
 
 Run the tests with `node --test 'benchmark/*.test.mjs'`.
 
@@ -109,7 +112,8 @@ noise at 3 runs. Keep 3 runs per case and decide on more after the first real co
 
 The key was widened once more after the baseline: one baseline critique named the existing-data defect as
 "legacy" and "old tasks", which the key did not match. The three baseline critiques were re-scored from their saved
-diffs with the widened key, and only `score` and `benchHash` changed in `runs.jsonl`.
+diffs with the widened key, and only `score` and `benchHash` changed in `runs.jsonl`. They were re-scored the same
+way after the review of the benchmark pull request tightened two patterns and the scorer. No score changed.
 
 A fourth calibration run ended in `error`: the API became unreachable after the critique was written. Such a run
 counts in the exit totals and is left out of the time, token and cost figures.

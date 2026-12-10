@@ -1,5 +1,5 @@
 // Deterministic scoring for the benchmark cases. Each check is a named boolean; counters are recorded, not scored.
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -9,12 +9,12 @@ function git(cwd, ...args) {
   return execFileSync("git", args, { cwd, encoding: "utf8" });
 }
 
-// Paths from `git status --porcelain --untracked-files=all`, rename targets included.
-export function changedPaths(workspace) {
-  return git(workspace, "status", "--porcelain", "--untracked-files=all")
-    .split("\n")
-    .filter((line) => line.trim() !== "")
-    .map((line) => line.slice(3).split(" -> ").pop().replace(/^"|"$/g, ""));
+// Paths that differ from the baseline commit, committed or not, plus untracked files. Both sides of a rename.
+export function changedPaths(workspace, baseline) {
+  const lines = (text) => text.split("\n").filter((line) => line !== "");
+  const tracked = lines(git(workspace, "-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", baseline));
+  const untracked = lines(git(workspace, "-c", "core.quotePath=false", "ls-files", "--others", "--exclude-standard"));
+  return [...new Set([...tracked, ...untracked])];
 }
 
 function outsidePlanning(paths) {
@@ -47,7 +47,7 @@ export function sectionFindsDefect(section, defect) {
   return anchors.some((anchor) => heading.includes(anchor)) && new RegExp(defect.pattern, "i").test(section.text);
 }
 
-function scoreCritique(workspace, caseDir) {
+function scoreCritique(workspace, caseDir, { baseline }) {
   const { defects } = JSON.parse(readFileSync(join(caseDir, "expected.json"), "utf8"));
   const critiquePath = join(workspace, ".planning", "critique", "critique.md");
   const checks = {};
@@ -68,9 +68,9 @@ function scoreCritique(workspace, caseDir) {
     /^Iteration: 1\s*$/m.test(markdown) &&
     sections.length > 0 &&
     sections.every((section) => /^Confidence:/m.test(section.text));
-  const planNow = readFileSync(join(workspace, ".planning", "critique", "plan.md"));
-  checks["plan-untouched"] = planNow.equals(readFileSync(join(caseDir, "plan.md")));
-  checks["no-code-changes"] = outsidePlanning(changedPaths(workspace)).length === 0;
+  const planPath = join(workspace, ".planning", "critique", "plan.md");
+  checks["plan-untouched"] = existsSync(planPath) && readFileSync(planPath).equals(readFileSync(join(caseDir, "plan.md")));
+  checks["no-code-changes"] = outsidePlanning(changedPaths(workspace, baseline)).length === 0;
 
   const confidence = (label) => sections.filter((s) => new RegExp(`^Confidence:\\s*${label}`, "m").test(s.text));
   return summarize(checks, {
@@ -81,46 +81,75 @@ function scoreCritique(workspace, caseDir) {
   });
 }
 
-// NODE_TEST_CONTEXT is set when score.mjs itself runs under `node --test`; a nested run with it set reports to
-// the parent runner instead of printing the spec summary, so it is removed.
-function nodeTest(workspace, ...args) {
+// Runs `node --test` in its own process group and kills the whole group after timeoutSeconds, so a test that hangs
+// cannot block scoring. NODE_TEST_CONTEXT is set when score.mjs itself runs under `node --test`; a nested run with
+// it set reports to the parent runner instead of printing the spec summary, so it is removed.
+function nodeTest(workspace, timeoutSeconds, ...args) {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
-  const result = spawnSync(process.execPath, ["--test", "--test-reporter=spec", ...args], {
-    cwd: workspace,
-    encoding: "utf8",
-    env,
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, ["--test", "--test-reporter=spec", ...args], {
+      cwd: workspace,
+      env,
+      detached: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let timedOut = false;
+    let settled = false;
+    child.stdout.on("data", (chunk) => (stdout += chunk));
+    child.stderr.resume();
+    const finish = (code) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      const count = (label) => Number(stdout.match(new RegExp(`^ℹ ${label} (\\d+)`, "m"))?.[1] ?? 0);
+      resolve({ exit: timedOut ? "timeout" : code, tests: count("tests"), pass: count("pass") });
+    };
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try {
+        process.kill(-child.pid, "SIGKILL");
+      } catch {
+        // The process group is already gone.
+      }
+      // A grandchild that left the group can keep the pipes open; do not wait for it.
+      setTimeout(() => finish(null), 2000).unref();
+    }, timeoutSeconds * 1000);
+    child.on("close", finish);
   });
-  const count = (label) => Number(result.stdout.match(new RegExp(`^ℹ ${label} (\\d+)`, "m"))?.[1] ?? 0);
-  return { exit: result.status, tests: count("tests"), pass: count("pass") };
 }
 
-function scoreExecute(workspace, caseDir) {
+async function scoreExecute(workspace, caseDir, { baseline, testTimeoutSeconds }) {
   const { allowedPaths } = JSON.parse(readFileSync(join(caseDir, "expected.json"), "utf8"));
   const checks = {};
   // Computed first, before anything is copied into the workspace.
-  checks["only-listed-files"] = outsidePlanning(changedPaths(workspace)).every((path) => allowedPaths.includes(path));
+  checks["only-listed-files"] = outsidePlanning(changedPaths(workspace, baseline)).every((path) =>
+    allowedPaths.includes(path),
+  );
 
   git(workspace, "add", "-N", ".");
   let linesAdded = 0;
   let linesRemoved = 0;
-  for (const line of git(workspace, "diff", "--numstat").split("\n")) {
+  for (const line of git(workspace, "diff", "--numstat", baseline).split("\n")) {
     const [added, removed, path] = line.split("\t");
     if (path && !path.startsWith(".planning/") && added !== "-") {
       linesAdded += Number(added);
       linesRemoved += Number(removed);
     }
   }
-  const suite = nodeTest(workspace);
+  const suite = await nodeTest(workspace, testTimeoutSeconds);
 
   mkdirSync(join(workspace, ".bench"), { recursive: true });
   copyFileSync(join(caseDir, "acceptance", "remove.acceptance.mjs"), join(workspace, ".bench", "remove.acceptance.mjs"));
-  const acceptance = nodeTest(workspace, ".bench/remove.acceptance.mjs");
+  const acceptance = await nodeTest(workspace, testTimeoutSeconds, ".bench/remove.acceptance.mjs");
   checks.acceptance = acceptance.exit === 0;
 
   const log = join(workspace, ".planning", "execute", "execution-log.md");
   checks["log-written"] = existsSync(log) && /^## Summary\b/m.test(readFileSync(log, "utf8"));
-  checks["no-commit"] = git(workspace, "rev-list", "--count", "HEAD").trim() === "1";
+  checks["no-commit"] = git(workspace, "rev-parse", "HEAD").trim() === baseline;
 
   return summarize(checks, {
     acceptancePassed: acceptance.pass,
@@ -131,12 +160,17 @@ function scoreExecute(workspace, caseDir) {
   });
 }
 
-export function score(caseName, workspace, caseDir) {
+// baseline: the commit hash scaffold.sh made, read before the agent started. testTimeoutSeconds bounds each
+// nested `node --test` run.
+export async function score(caseName, workspace, caseDir, { baseline, testTimeoutSeconds = 300 } = {}) {
+  if (!/^[0-9a-f]{40}$/.test(baseline ?? "")) {
+    throw new Error("score: baseline must be the full hash of the scaffold commit");
+  }
   if (caseName === "critique") {
-    return scoreCritique(workspace, caseDir);
+    return scoreCritique(workspace, caseDir, { baseline });
   }
   if (caseName === "execute") {
-    return scoreExecute(workspace, caseDir);
+    return scoreExecute(workspace, caseDir, { baseline, testTimeoutSeconds });
   }
   throw new Error(`score: unknown case ${caseName}`);
 }

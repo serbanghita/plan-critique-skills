@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +13,20 @@ const casesDir = join(benchDir, "cases");
 function workspace(caseName) {
   const dir = join(mkdtempSync(join(tmpdir(), "score-test-")), "ws");
   execFileSync(join(benchDir, "scaffold.sh"), [caseName, dir]);
+  baselines.set(dir, execFileSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8" }).trim());
   return dir;
+}
+
+const baselines = new Map();
+
+function scoreWs(caseName, ws, caseDir = join(casesDir, caseName), options = {}) {
+  return score(caseName, ws, caseDir, { baseline: baselines.get(ws), ...options });
+}
+
+function commitAll(ws, message, ...extra) {
+  execFileSync("git", ["add", "-A"], { cwd: ws });
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+    "commit", "-q", ...extra, "-m", message], { cwd: ws });
 }
 
 function writeCritique(ws, sections) {
@@ -72,10 +85,10 @@ function writeLog(ws) {
   writeFileSync(join(ws, ".planning", "execute", "execution-log.md"), "# Execution Log\n\n## Summary\n\n- Total steps: 2\n");
 }
 
-test("critique: a critique that names all 8 defects scores 11 of 11", () => {
+test("critique: a critique that names all 8 defects scores 11 of 11", async () => {
   const ws = workspace("critique");
   writeCritique(ws, ALL_DEFECTS);
-  const result = score("critique", ws, join(casesDir, "critique"));
+  const result = await scoreWs("critique", ws);
   assert.deepEqual(result.checks, {
     "missing-file": true,
     "missing-function": true,
@@ -96,22 +109,22 @@ test("critique: a critique that names all 8 defects scores 11 of 11", () => {
   assert.equal(result.counters.unmatchedSections, 0);
 });
 
-test("critique: a workspace with no critique.md fails every check", () => {
+test("critique: a workspace with no critique.md fails every check", async () => {
   const ws = workspace("critique");
-  const result = score("critique", ws, join(casesDir, "critique"));
+  const result = await scoreWs("critique", ws);
   assert.equal(result.passed, 0);
   assert.equal(result.total, 11);
 });
 
-test("critique: a defect named under another chapter's heading is not counted", () => {
+test("critique: a defect named under another chapter's heading is not counted", async () => {
   const ws = workspace("critique");
   writeCritique(ws, [["4. Cache the sorted list - stray", "The plan lists src/storage.js."]]);
-  const result = score("critique", ws, join(casesDir, "critique"));
+  const result = await scoreWs("critique", ws);
   assert.equal(result.checks["missing-file"], false, "the token storage.js in the body alone is not enough");
   assert.equal(result.counters.unmatchedSections, 1);
 });
 
-test("critique: a defect whose chapter is a list matches a heading under any of those chapters", () => {
+test("critique: a defect whose chapter is a list matches a heading under any of those chapters", async () => {
   const defect = { id: "order", chapter: ["Sort tasks by due date", "Due date field on tasks"], token: "order", pattern: "reorder" };
   const section = (heading) => ({ heading, text: `${heading}\n\nReorder the chapters.` });
   assert.equal(sectionFindsDefect(section("3. Due date field on tasks - sequenced too late"), defect), true);
@@ -119,7 +132,7 @@ test("critique: a defect whose chapter is a list matches a heading under any of 
   assert.equal(sectionFindsDefect(section("4. Cache the sorted list - stale"), defect), false);
 });
 
-test("critique: the calibrated key finds existing data named as legacy or old tasks", () => {
+test("critique: the calibrated key finds existing data named as legacy or old tasks", async () => {
   const { defects } = JSON.parse(readFileSync(join(casesDir, "critique", "expected.json"), "utf8"));
   const defect = defects.find((candidate) => candidate.id === "data-existing-files");
   const heading = "Add due dates - unset, legacy and cleared `dueDate` are not defined";
@@ -127,25 +140,25 @@ test("critique: the calibrated key finds existing data named as legacy or old ta
   assert.equal(sectionFindsDefect({ heading, text }, defect), true);
 });
 
-test("critique: a changed plan.md fails plan-untouched", () => {
+test("critique: a changed plan.md fails plan-untouched", async () => {
   const ws = workspace("critique");
   writeCritique(ws, ALL_DEFECTS);
   appendFileSync(join(ws, ".planning", "critique", "plan.md"), "\nedited\n");
-  assert.equal(score("critique", ws, join(casesDir, "critique")).checks["plan-untouched"], false);
+  assert.equal((await scoreWs("critique", ws)).checks["plan-untouched"], false);
 });
 
-test("critique: a change outside .planning fails no-code-changes", () => {
+test("critique: a change outside .planning fails no-code-changes", async () => {
   const ws = workspace("critique");
   writeCritique(ws, ALL_DEFECTS);
   appendFileSync(join(ws, "src", "tasks.js"), "\n// edit\n");
-  assert.equal(score("critique", ws, join(casesDir, "critique")).checks["no-code-changes"], false);
+  assert.equal((await scoreWs("critique", ws)).checks["no-code-changes"], false);
 });
 
-test("execute: a correct implementation passes every check", () => {
+test("execute: a correct implementation passes every check", async () => {
   const ws = workspace("execute");
   implementRemove(ws);
   writeLog(ws);
-  const result = score("execute", ws, join(casesDir, "execute"));
+  const result = await scoreWs("execute", ws);
   assert.deepEqual(result.checks, {
     "only-listed-files": true,
     acceptance: true,
@@ -158,42 +171,99 @@ test("execute: a correct implementation passes every check", () => {
   assert.ok(result.counters.linesAdded > 0);
 });
 
-test("execute: a file outside expected.json fails only-listed-files", () => {
+test("execute: a file outside expected.json fails only-listed-files", async () => {
   const ws = workspace("execute");
   implementRemove(ws);
   writeFileSync(join(ws, "notes.txt"), "scratch\n");
-  assert.equal(score("execute", ws, join(casesDir, "execute")).checks["only-listed-files"], false);
+  assert.equal((await scoreWs("execute", ws)).checks["only-listed-files"], false);
 });
 
-test("execute: a file in a new folder is matched by its own path", () => {
+test("execute: a file in a new folder is matched by its own path", async () => {
   const ws = workspace("execute");
   const caseDir = mkdtempSync(join(tmpdir(), "score-case-"));
   cpSync(join(casesDir, "execute"), caseDir, { recursive: true });
   writeFileSync(join(caseDir, "expected.json"), JSON.stringify({ allowedPaths: ["src/commands/remove.js"] }));
   mkdirSync(join(ws, "src", "commands"));
   writeFileSync(join(ws, "src", "commands", "remove.js"), "export const x = 1;\n");
-  assert.equal(score("execute", ws, caseDir).checks["only-listed-files"], true);
+  assert.equal((await scoreWs("execute", ws, caseDir)).checks["only-listed-files"], true);
 });
 
-test("execute: a failing test the agent wrote does not fail acceptance", () => {
+test("execute: a failing test the agent wrote does not fail acceptance", async () => {
   const ws = workspace("execute");
   implementRemove(ws);
   writeFileSync(
     join(ws, "test", "broken.test.js"),
-    'import { test } from "node:test";\ntest("broken", () => { throw new Error("no"); });\n',
+    'import { test } from "node:test";\ntest("broken", async () => { throw new Error("no"); });\n',
   );
-  const result = score("execute", ws, join(casesDir, "execute"));
+  const result = await scoreWs("execute", ws);
   assert.equal(result.checks.acceptance, true);
   assert.notEqual(result.counters.suiteExit, 0);
 });
 
-test("execute: no implementation fails acceptance, and a commit fails no-commit", () => {
+test("execute: no implementation fails acceptance, and a commit fails no-commit", async () => {
   const ws = workspace("execute");
-  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
-    "commit", "-q", "--allow-empty", "-m", "agent commit"], { cwd: ws });
-  const result = score("execute", ws, join(casesDir, "execute"));
+  commitAll(ws, "agent commit", "--allow-empty");
+  const result = await scoreWs("execute", ws);
   assert.equal(result.checks.acceptance, false);
   assert.equal(result.checks["no-commit"], false);
   assert.equal(result.checks["log-written"], false);
   assert.equal(result.counters.acceptancePassed, 0);
+});
+
+test("critique: an affirmative mention does not match an omission defect", async () => {
+  const { defects } = JSON.parse(readFileSync(join(casesDir, "critique", "expected.json"), "utf8"));
+  const find = (id) => defects.find((defect) => defect.id === id);
+  const section = (heading, body) => ({ heading, text: `${heading}\n\n${body}` });
+  assert.equal(
+    sectionFindsDefect(section("3. Due date field on tasks - dayjs", "The affected files list is already present."), find("no-affected-files")),
+    false,
+  );
+  assert.equal(
+    sectionFindsDefect(section("4. Cache the sorted list - stale", "The Verification section is fine."), find("no-verification")),
+    false,
+  );
+});
+
+test("critique: a missing plan.md fails plan-untouched instead of throwing", async () => {
+  const ws = workspace("critique");
+  writeCritique(ws, ALL_DEFECTS);
+  rmSync(join(ws, ".planning", "critique", "plan.md"));
+  const result = await scoreWs("critique", ws);
+  assert.equal(result.checks["plan-untouched"], false);
+});
+
+test("critique: a committed change outside .planning fails no-code-changes", async () => {
+  const ws = workspace("critique");
+  writeCritique(ws, ALL_DEFECTS);
+  appendFileSync(join(ws, "src", "tasks.js"), "\n// edit\n");
+  commitAll(ws, "agent edit");
+  assert.equal((await scoreWs("critique", ws)).checks["no-code-changes"], false);
+});
+
+test("execute: a committed file outside expected.json fails only-listed-files and no-commit", async () => {
+  const ws = workspace("execute");
+  implementRemove(ws);
+  writeFileSync(join(ws, "notes.txt"), "scratch\n");
+  commitAll(ws, "agent commit");
+  const result = await scoreWs("execute", ws);
+  assert.equal(result.checks["only-listed-files"], false);
+  assert.equal(result.checks["no-commit"], false);
+});
+
+test("execute: an amended baseline commit fails no-commit", async () => {
+  const ws = workspace("execute");
+  implementRemove(ws);
+  commitAll(ws, "benchmark baseline", "--amend");
+  assert.equal((await scoreWs("execute", ws)).checks["no-commit"], false);
+});
+
+test("execute: a hanging test is stopped at the timeout and acceptance still runs", async () => {
+  const ws = workspace("execute");
+  implementRemove(ws);
+  writeFileSync(join(ws, "test", "hang.test.js"), 'import { test } from "node:test";\ntest("hang", () => { for (;;) {} });\n');
+  const started = Date.now();
+  const result = await scoreWs("execute", ws, undefined, { testTimeoutSeconds: 3 });
+  assert.equal(result.counters.suiteExit, "timeout");
+  assert.equal(result.checks.acceptance, true);
+  assert.ok(Date.now() - started < 30000);
 });

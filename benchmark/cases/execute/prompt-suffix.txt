@@ -1,0 +1,8 @@
+This is an unattended benchmark run. No user is present and nobody will answer questions, so do not stop to ask
+or wait for confirmation. Use these answers wherever the skill asks:
+- The plan has not been critiqued: proceed without a critique.
+- Uncommitted changes or supporting files: acknowledge and continue.
+- The parsed step list: accept it as presented, with no changes.
+- Commit this step: no, for every step. Do not commit anything.
+- A step fails: choose stop execution.
+Run every step to the end and write the execution log.

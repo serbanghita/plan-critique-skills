@@ -1,0 +1,3 @@
+This is an unattended benchmark run. No user is present and nobody will answer questions, so do not stop to ask
+or wait for confirmation. Critique the only plan in .planning and write critique.md. Do not edit plan.md or any
+project file.

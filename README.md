@@ -186,6 +186,7 @@ Token cost estimates for skills:
   - `plan-archive`: ~1.3k tokens
 - `skills/plan-create/working-agreement.md`: Adds ~700 tokens on invoke to `plan-create`, `plan-critique`,
   `plan-cycle`, and `plan-execute` runs.
+- Measured time, tokens and cost per release: [docs/benchmark.md](docs/benchmark.md).
 
 ---
 

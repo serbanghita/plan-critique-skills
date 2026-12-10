@@ -63,12 +63,14 @@ Per agent settings, manifests, and documentation:
 
 - The canonical version lives in `.claude-plugin/plugin.json` under the `version` field.
 - Follow semver: MAJOR for breaking changes, MINOR for new features, PATCH for fixes.
-- Every release must update five things:
+- Every release must update six things:
   1. `version` field in `.claude-plugin/plugin.json`
   2. `version` fields in `.github/plugin/plugin.json` and `.github/plugin/marketplace.json`
   3. The hardcoded version in the banners inside `skills/plan-create/SKILL.md` and `skills/plan-cycle/SKILL.md`
   4. `CHANGELOG.md` with a new section describing the changes
-  5. A git tag in the format `v[VERSION]` (e.g. `v1.0.0`)
+  5. Commit items 1 to 4 on the release branch, then run `node benchmark/run.mjs` and commit
+     `benchmark/results/[version]/` on the same branch
+  6. A git tag in the format `v[VERSION]` (e.g. `v1.0.0`)
 
 ## Documentation
 
@@ -81,3 +83,5 @@ Per agent settings, manifests, and documentation:
   - Credits
 - `docs/methodologies.md` lists each rule borrowed from an outside methodology, with the file and phrase that
   implement it. No skill reads it. Update it in the same change that adds, moves or removes such a rule.
+- `docs/benchmark.md` describes the release benchmark: what it measures, how to run it and how to compare two
+  releases.

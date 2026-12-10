@@ -1,0 +1,168 @@
+{
+  "version": "3.1.1",
+  "groups": [
+    {
+      "agent": "claude",
+      "case": "critique",
+      "runs": 3,
+      "exits": {
+        "ok": 3
+      },
+      "metrics": {
+        "wallSeconds": {
+          "median": 266.9,
+          "min": 242.1,
+          "max": 299.6
+        },
+        "inputTokens": {
+          "median": 22,
+          "min": 20,
+          "max": 30
+        },
+        "outputTokens": {
+          "median": 28441,
+          "min": 25319,
+          "max": 31281
+        },
+        "cacheReadTokens": {
+          "median": 388978,
+          "min": 357896,
+          "max": 624972
+        },
+        "cacheWriteTokens": {
+          "median": 51164,
+          "min": 48594,
+          "max": 55896
+        },
+        "totalTokens": {
+          "median": 468605,
+          "min": 431829,
+          "max": 712179
+        },
+        "costUsd": {
+          "median": 2.0342,
+          "min": 1.862,
+          "max": 2.2708
+        },
+        "turns": {
+          "median": 28,
+          "min": 27,
+          "max": 28
+        },
+        "deniedToolCalls": {
+          "median": 4,
+          "min": 4,
+          "max": 4
+        }
+      },
+      "score": {
+        "median": 11,
+        "min": 11,
+        "max": 11
+      },
+      "scoreTotal": [
+        11
+      ],
+      "checks": {
+        "data-existing-files": 1,
+        "dependency": 1,
+        "format": 1,
+        "missing-file": 1,
+        "missing-function": 1,
+        "no-affected-files": 1,
+        "no-code-changes": 1,
+        "no-verification": 1,
+        "order": 1,
+        "plan-untouched": 1,
+        "unmeasured-cache": 1
+      },
+      "models": [
+        "claude-fable-5-2"
+      ],
+      "agentVersions": [
+        "2.1.340"
+      ],
+      "benchHashes": [
+        "sha256:0c87709c51737465aa29c97eef2c50cf548c1d260efb53afb6a2e4dfdfca829e"
+      ]
+    },
+    {
+      "agent": "claude",
+      "case": "execute",
+      "runs": 3,
+      "exits": {
+        "ok": 3
+      },
+      "metrics": {
+        "wallSeconds": {
+          "median": 68.7,
+          "min": 65,
+          "max": 69
+        },
+        "inputTokens": {
+          "median": 18,
+          "min": 18,
+          "max": 20
+        },
+        "outputTokens": {
+          "median": 7531,
+          "min": 7488,
+          "max": 7764
+        },
+        "cacheReadTokens": {
+          "median": 304725,
+          "min": 303240,
+          "max": 332934
+        },
+        "cacheWriteTokens": {
+          "median": 32585,
+          "min": 32047,
+          "max": 33983
+        },
+        "totalTokens": {
+          "median": 345092,
+          "min": 344729,
+          "max": 372532
+        },
+        "costUsd": {
+          "median": 0.893,
+          "min": 0.8807,
+          "max": 0.904
+        },
+        "turns": {
+          "median": 10,
+          "min": 9,
+          "max": 12
+        },
+        "deniedToolCalls": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        }
+      },
+      "score": {
+        "median": 4,
+        "min": 4,
+        "max": 4
+      },
+      "scoreTotal": [
+        4
+      ],
+      "checks": {
+        "acceptance": 1,
+        "log-written": 1,
+        "no-commit": 1,
+        "only-listed-files": 1
+      },
+      "models": [
+        "claude-fable-5-2"
+      ],
+      "agentVersions": [
+        "2.1.340"
+      ],
+      "benchHashes": [
+        "sha256:0c87709c51737465aa29c97eef2c50cf548c1d260efb53afb6a2e4dfdfca829e"
+      ]
+    }
+  ]
+}

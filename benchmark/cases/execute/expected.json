@@ -1,0 +1,3 @@
+{
+  "allowedPaths": ["src/tasks.js", "test/tasks.test.js", "src/cli.js", "test/cli.test.js"]
+}

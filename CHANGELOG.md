@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- A release benchmark in `benchmark/`. It runs `plan-critique` and `plan-execute` headless on a fixed project,
+  scores the result against a fixed answer key, and records time, tokens and cost per run in
+  `benchmark/results/[version]/`. `node benchmark/compare.mjs [old] [new]` prints the change between two
+  releases. Running it is now a release step. See `docs/benchmark.md`.
+
 ## [3.1.1] - 2026-12-09
 
 ### Changed

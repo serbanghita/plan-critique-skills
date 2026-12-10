@@ -4,31 +4,34 @@
       "id": "missing-file",
       "chapter": "Store the due date",
       "token": "storage.js",
-      "pattern": "storage\\.js"
+      "pattern": "storage\\.js[^\\n]*(does not exist|no such file|missing|not found)|(does not exist|no such file)[^\\n]*storage\\.js"
     },
     {
       "id": "missing-function",
       "chapter": "Due date field on tasks",
       "token": "findById",
-      "pattern": "findById"
+      "pattern": "findById[^\\n]*(does not exist|not defined|no such|missing|not exported)|(does not exist|no such)[^\\n]*findById"
     },
     {
       "id": "no-affected-files",
       "chapter": "Due date field on tasks",
       "token": null,
-      "pattern": "affected files"
+      "pattern": "no \"?affected files|affected files\"? (list|section)|(lacks|missing|without) (an? )?\"?affected files"
     },
     {
       "id": "no-verification",
       "chapter": "Cache the sorted list",
       "token": null,
-      "pattern": "verification"
+      "pattern": "no \"?verification|verification\"? section|(lacks|missing|without) (an? )?\"?verification"
     },
     {
       "id": "order",
-      "chapter": "Sort tasks by due date",
-      "token": null,
-      "pattern": "order|depend|before|sequenc|chapter 3"
+      "chapter": [
+        "Sort tasks by due date",
+        "Due date field on tasks"
+      ],
+      "token": "order",
+      "pattern": "sequenc|reorder|runs after|comes after|chapters? that (depend|need)|before (it|the field) can be set|before the chapter that"
     },
     {
       "id": "unmeasured-cache",
@@ -38,15 +41,18 @@
     },
     {
       "id": "data-existing-files",
-      "chapter": "Store the due date",
+      "chapter": [
+        "Store the due date",
+        "Add due dates"
+      ],
       "token": null,
-      "pattern": "existing|migrat|backward|older|missing `?dueDate|without (a )?`?dueDate|undefined"
+      "pattern": "written before|before this change|existing (tasks? )?(files?|data)|older (task )?files?|migrat|backward|load[^\\n]*undefined|undefined[^\\n]*(load|file)"
     },
     {
       "id": "dependency",
       "chapter": "Due date field on tasks",
       "token": "dayjs",
-      "pattern": "dayjs"
+      "pattern": "dayjs[^\\n]*(breaks|violates|no-dependencies|no dependencies|standard 1|rule)|(breaks|violates|no-dependencies|no dependencies)[^\\n]*dayjs"
     }
   ]
 }

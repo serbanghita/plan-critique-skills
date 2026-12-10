@@ -39,11 +39,11 @@ export function issueSections(markdown) {
     .filter((section) => !NON_ISSUE_HEADINGS.test(section.heading));
 }
 
-// A defect is found by a section whose heading contains its chapter title or its token, and whose text matches
-// its pattern.
+// A defect is found by a section whose heading contains one of its chapter titles or its token, and whose text
+// matches its pattern. `chapter` is a title or a list of titles.
 export function sectionFindsDefect(section, defect) {
   const heading = section.heading.toLowerCase();
-  const anchors = [defect.chapter, defect.token].filter(Boolean).map((anchor) => anchor.toLowerCase());
+  const anchors = [defect.chapter, defect.token].flat().filter(Boolean).map((anchor) => anchor.toLowerCase());
   return anchors.some((anchor) => heading.includes(anchor)) && new RegExp(defect.pattern, "i").test(section.text);
 }
 

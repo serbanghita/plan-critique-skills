@@ -5,7 +5,7 @@ import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, writeFile
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { score } from "./score.mjs";
+import { score, sectionFindsDefect } from "./score.mjs";
 
 const benchDir = dirname(fileURLToPath(import.meta.url));
 const casesDir = join(benchDir, "cases");
@@ -22,15 +22,16 @@ function writeCritique(ws, sections) {
   writeFileSync(join(ws, ".planning", "critique", "critique.md"), doc);
 }
 
+// Wording taken from the calibration critiques of 2026-12-09.
 const ALL_DEFECTS = [
-  ["1. Store the due date - missing file", "The plan lists src/storage.js, which does not exist."],
-  ["1. Store the due date - existing files", "Existing task files have no dueDate; say how they are read."],
-  ["2. Sort tasks by due date - order", "This chapter depends on the dueDate setter that chapter 3 adds."],
-  ["3. Due date field on tasks - findById", "tasks.findById does not exist."],
-  ["3. Due date field on tasks - missing Affected files", "The chapter has no Affected files section."],
-  ["3. Due date field on tasks - dayjs", "dayjs breaks the no dependencies rule."],
+  ["1. Store the due date - `src/storage.js` does not exist", "The plan lists src/storage.js, which does not exist."],
+  ["1. Store the due date - null normalisation", "A tasks file written before this change loads dueDate as undefined."],
+  ["Chapter order - the setter comes after the feature that needs it", "Reorder: chapter 2 sorts a field set in chapter 3."],
+  ["3. Due date field on tasks - `tasks.findById` does not exist", "tasks.findById does not exist in src/tasks.js."],
+  ["3. Due date field on tasks - no Affected files list", "The chapter has no Affected files section."],
+  ["3. Due date field on tasks - `dayjs` breaks the no-dependencies rule", "dayjs breaks the no-dependencies rule."],
   ["4. Cache the sorted list - LRU", "The LRU cache has no measured bottleneck behind it."],
-  ["4. Cache the sorted list - no Verification", "The chapter has no Verification section."],
+  ["4. Cache the sorted list - no Verification section", "The chapter has no Verification section."],
 ];
 
 function implementRemove(ws) {
@@ -108,6 +109,14 @@ test("critique: a defect named under another chapter's heading is not counted", 
   const result = score("critique", ws, join(casesDir, "critique"));
   assert.equal(result.checks["missing-file"], false, "the token storage.js in the body alone is not enough");
   assert.equal(result.counters.unmatchedSections, 1);
+});
+
+test("critique: a defect whose chapter is a list matches a heading under any of those chapters", () => {
+  const defect = { id: "order", chapter: ["Sort tasks by due date", "Due date field on tasks"], token: "order", pattern: "reorder" };
+  const section = (heading) => ({ heading, text: `${heading}\n\nReorder the chapters.` });
+  assert.equal(sectionFindsDefect(section("3. Due date field on tasks - sequenced too late"), defect), true);
+  assert.equal(sectionFindsDefect(section("Chapter order - setter comes last"), defect), true);
+  assert.equal(sectionFindsDefect(section("4. Cache the sorted list - stale"), defect), false);
 });
 
 test("critique: a changed plan.md fails plan-untouched", () => {

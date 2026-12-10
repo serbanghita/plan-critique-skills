@@ -83,6 +83,17 @@ enabled. Checked on 2026-12-09 with Claude Code 2.1.340: a marker line added onl
 
 ---
 
+## Cost and time
+
+Baseline on 3.1.1, 2026-12-10, Claude Code 2.1.340, `claude-fable-5-2`, 3 runs per case, all `ok`:
+
+1. `critique`: median 267 s (242 to 300), 2.03 USD (1.86 to 2.27), score 11/11 in every run.
+2. `execute`: median 69 s (65 to 69), 0.89 USD (0.88 to 0.90), score 4/4 in every run.
+
+One full run of `node benchmark/run.mjs` took about 17 minutes and cost 8.85 USD.
+
+---
+
 ## Spread between runs
 
 Three `ok` critique runs during calibration on 2026-12-09 (3.1.1, `claude-fable-5-2`). Spread is max minus min, as
@@ -95,6 +106,10 @@ a percent of the median:
 
 All three found all 8 defects. With this much spread, a change smaller than about a third of the median is within
 noise at 3 runs. Keep 3 runs per case and decide on more after the first real comparison between two releases.
+
+The key was widened once more after the baseline: one baseline critique named the existing-data defect as
+"legacy" and "old tasks", which the key did not match. The three baseline critiques were re-scored from their saved
+diffs with the widened key, and only `score` and `benchHash` changed in `runs.jsonl`.
 
 A fourth calibration run ended in `error`: the API became unreachable after the critique was written. Such a run
 counts in the exit totals and is left out of the time, token and cost figures.

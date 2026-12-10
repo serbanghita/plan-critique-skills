@@ -46,7 +46,7 @@
         "Add due dates"
       ],
       "token": null,
-      "pattern": "written before|before this change|existing (tasks? )?(files?|data)|older (task )?files?|migrat|backward|load[^\\n]*undefined|undefined[^\\n]*(load|file)"
+      "pattern": "written before|before this change|existing (tasks? )?(files?|data)|(older|old|legacy) (tasks?|task files?|files?)|legacy|migrat|backward|load[^\\n]*undefined|undefined[^\\n]*(load|file|old)"
     },
     {
       "id": "dependency",

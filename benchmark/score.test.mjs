@@ -119,6 +119,14 @@ test("critique: a defect whose chapter is a list matches a heading under any of 
   assert.equal(sectionFindsDefect(section("4. Cache the sorted list - stale"), defect), false);
 });
 
+test("critique: the calibrated key finds existing data named as legacy or old tasks", () => {
+  const { defects } = JSON.parse(readFileSync(join(casesDir, "critique", "expected.json"), "utf8"));
+  const defect = defects.find((candidate) => candidate.id === "data-existing-files");
+  const heading = "Add due dates - unset, legacy and cleared `dueDate` are not defined";
+  const text = `${heading}\n\nCallers see \`undefined\` for old tasks and \`null\` for new ones until the next save.`;
+  assert.equal(sectionFindsDefect({ heading, text }, defect), true);
+});
+
 test("critique: a changed plan.md fails plan-untouched", () => {
   const ws = workspace("critique");
   writeCritique(ws, ALL_DEFECTS);
